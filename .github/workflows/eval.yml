@@ -1,0 +1,38 @@
+# Optional real-model evaluation. workflow_dispatch only, so it is not a
+# required check for merge. Unit tests in ci.yml do not download weights.
+
+name: eval
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the evaluation client
+        run: pip install -e ".[eval]"
+      - name: Download and verify the GGUF
+        run: bash scripts/download_model.sh
+      - name: Start the local stack
+        run: docker compose up -d --build --wait --wait-timeout 600
+      - name: Run the case file
+        run: python eval/run_eval.py --output eval/results/latest.json
+      - name: Upload the result file
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: eval/results/latest.json
+          if-no-files-found: ignore
+      - name: Stop the stack
+        if: always()
+        run: docker compose down

@@ -1,0 +1,23 @@
+local-llm-inference
+Copyright 2026 local-llm-inference contributors
+
+This source repository is licensed under the Apache License, Version 2.0.
+See the LICENSE file.
+
+This project is an independent demonstration. It is not a product of Alibaba
+Cloud, the Qwen team, or the llama.cpp / ggml.org maintainers, and it is not
+endorsed by them.
+
+Qwen2.5-1.5B-Instruct
+Copyright Alibaba Cloud
+Licensed under the Apache License, Version 2.0.
+The weights are downloaded separately by scripts/download_model.sh and are not
+included in this source repository.
+https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF
+
+llama.cpp
+Copyright the llama.cpp / ggml.org contributors
+Licensed under the MIT License.
+This project runs the official llama-server container image. It does not vendor
+llama.cpp source code.
+https://github.com/ggml-org/llama.cpp

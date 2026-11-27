@@ -1,0 +1,87 @@
+# Local llama.cpp inference. The only published port is 127.0.0.1:8080.
+# llama-server stays on the Compose network. There is no API key: this is a
+# localhost demo, not a service to place on a public interface.
+
+name: local-llm-inference
+
+services:
+  llama-server:
+    # Official CPU llama-server (not the CUDA tag). Tag server-v1.1.0, index
+    # digest resolved on 2026-11-27. Keep the tag and the digest together.
+    image: ghcr.io/ggml-org/llama.cpp:server-v1.1.0@sha256:ce3817b50dae557848c3a5b7df6264f25b08792c9fc39d35b4e67e1d19b15b20
+    user: "1000:1000"
+    init: true
+    restart: unless-stopped
+    working_dir: /tmp
+    environment:
+      HOME: /tmp
+      TMPDIR: /tmp
+    command:
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --model
+      - /models/qwen2.5-1.5b-instruct-q4_k_m.gguf
+      - --alias
+      - qwen2.5-1.5b-instruct
+      - --ctx-size
+      - "${LLAMA_CTX_SIZE:-4096}"
+      - --threads
+      - "${LLAMA_THREADS:-4}"
+      - --parallel
+      - "1"
+      - --n-gpu-layers
+      - "0"
+      - --jinja
+    volumes:
+      - ./models:/models:ro
+    tmpfs:
+      - /tmp:mode=1777
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 240s
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: local-llm-inference-gateway:0.1.0
+    user: "1001:1001"
+    init: true
+    restart: unless-stopped
+    depends_on:
+      llama-server:
+        condition: service_healthy
+    environment:
+      HOME: /tmp
+      LLAMA_UPSTREAM_URL: http://llama-server:8080
+      UPSTREAM_TIMEOUT_SECONDS: "300"
+      GATEWAY_HOST: 0.0.0.0
+      GATEWAY_PORT: "8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)",
+        ]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 20s

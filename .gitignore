@@ -1,0 +1,22 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+.env
+*.log
+
+# Evaluation output is produced by a local run and is not source.
+eval/results/
+
+# Model weights are downloaded locally and must never be committed.
+models/*
+!models/README.md
+*.gguf
