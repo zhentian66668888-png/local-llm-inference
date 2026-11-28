@@ -10,10 +10,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /src
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
-RUN --mount=type=bind,source=pyproject.toml,target=/src/pyproject.toml \
-    --mount=type=bind,source=README.md,target=/src/README.md \
-    --mount=type=bind,source=src,target=/src/src \
-    --mount=type=cache,target=/root/.cache/pip \
+# setuptools writes src/*.egg-info during pip install. Bind-mounting src is
+# read-only, so copy the project into this writable stage first. The runtime
+# stage still receives only the virtualenv, not model weights.
+COPY pyproject.toml README.md ./
+COPY src ./src
+RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --no-compile .
 
 FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS runtime
