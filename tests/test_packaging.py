@@ -46,6 +46,10 @@ def test_dockerfile_does_not_copy_weights_and_runs_unprivileged():
             lowered = stripped.lower()
             assert ".gguf" not in lowered
             assert "models" not in lowered
+    # pip install writes egg-info beside the sources. A read-only bind of src
+    # fails the gateway image build.
+    assert "source=src,target=" not in dockerfile
+    assert "COPY src ./src" in dockerfile
     ignored = {
         line.strip()
         for line in (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
